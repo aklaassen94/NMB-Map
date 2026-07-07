@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NMB Activity Map</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sand:    #F2EDE4;
+    --dusk:    #1C2B3A;
+    --ocean:   #2E6FA3;
+    --foam:    #A8C8DC;
+    --coral:   #E07B54;
+    --kelp:    #4A7C59;
+    --gold:    #D4A847;
+    --text:    #1C2B3A;
+    --muted:   #6B7E8E;
+    --card-bg: #FFFFFF;
+    --border:  #D8E4EC;
+  }
+
+  html, body {
+    height: 100%;
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--sand);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  /* ── Layout ── */
+  .app {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--dusk);
+    padding: 14px 20px 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  header h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  header span {
+    font-size: 12px;
+    color: var(--foam);
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    background: var(--dusk);
+    padding: 0 20px;
+    gap: 2px;
+    border-bottom: 2px solid transparent;
+  }
+  .tab-btn {
+    padding: 9px 16px 10px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--foam);
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: color 0.15s, border-color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab-btn .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .tab-btn:hover { color: #fff; }
+  .tab-btn.active { color: #fff; }
+  .tab-btn[data-tab="run"].active   { border-color: var(--coral); }
+  .tab-btn[data-tab="boost"].active { border-color: var(--gold); }
+  .tab-btn[data-tab="cycle"].active { border-color: var(--kelp); }
+  .tab-btn[data-tab="offroad"].active { border-color: var(--foam); }
+
+  /* ── Main content ── */
+  .content {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--sand);
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--foam); border-radius: 2px; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 4px 0 2px;
+  }
+
+  .spot-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    position: relative;
+  }
+  .spot-card:hover {
+    border-color: var(--ocean);
+    box-shadow: 0 2px 10px rgba(46,111,163,0.12);
+    transform: translateY(-1px);
+  }
+  .spot-card.active {
+    border-width: 2px;
+    box-shadow: 0 3px 14px rgba(46,111,163,0.18);
+  }
+  .spot-card.active[data-category="run"]     { border-color: var(--coral); }
+  .spot-card.active[data-category="boost"]   { border-color: var(--gold); }
+  .spot-card.active[data-category="cycle"]   { border-color: var(--kelp); }
+  .spot-card.active[data-category="offroad"] { border-color: var(--foam); }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .card-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    flex: 1;
+  }
+  .card-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-run     { background: #FBE9E2; color: var(--coral); }
+  .badge-boost   { background: #FBF3DC; color: #9A7220; }
+  .badge-cycle   { background: #E2F0E6; color: var(--kelp); }
+  .badge-offroad { background: #DFF0F8; color: #1E6085; }
+
+  .card-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 7px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .card-meta span { display: flex; align-items: center; gap: 3px; }
+
+  .card-note {
+    font-size: 12px;
+    color: #4A5F70;
+    line-height: 1.5;
+  }
+
+  .card-warning {
+    margin-top: 8px;
+    font-size: 11px;
+    background: #FEF9EE;
+    border: 1px solid #F0D98A;
+    color: #7A6020;
+    padding: 5px 8px;
+    border-radius: 6px;
+    line-height: 1.4;
+  }
+
+  /* ── Map ── */
+  .map-wrap {
+    position: relative;
+    overflow: hidden;
+  }
+  #map {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ── Popup override ── */
+  .custom-popup .mapboxgl-popup-content,
+  .leaflet-popup-content-wrapper {
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+    padding: 0;
+    overflow: hidden;
+    max-width: 240px;
+  }
+  .popup-inner {
+    padding: 12px 14px;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .popup-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dusk);
+    margin-bottom: 4px;
+  }
+  .popup-body {
+    font-size: 11.5px;
+    color: #4A5F70;
+    line-height: 1.5;
+  }
+
+  /* ── Map legend ── */
+  .map-legend {
+    position: absolute;
+    bottom: 24px;
+    right: 12px;
+    background: rgba(255,255,255,0.92);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    backdrop-filter: blur(4px);
+    z-index: 500;
+    pointer-events: none;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Empty state ── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--muted);
+    font-size: 13px;
+    gap: 8px;
+    text-align: center;
+    padding: 24px;
+  }
+  .empty-icon { font-size: 32px; }
+
+  /* ── Map placeholder (no API key) ── */
+  .map-canvas {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    background: #E8F4F8;
+  }
+  svg.map-svg {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0; left: 0;
+  }
+
+  @media (max-width: 600px) {
+    .content { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    .map-wrap { display: none; }
+    html, body { overflow: auto; }
+    .app { height: auto; overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>NMB Activity Map</h1>
+    <span>North Myrtle Beach · 1701 S Ocean Blvd area</span>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="run" role="tab">
+      <span class="dot" style="background:var(--coral)"></span> Evening Runs
+    </button>
+    <button class="tab-btn" data-tab="boost" role="tab">
+      <span class="dot" style="background:var(--gold)"></span> Boosted Rides
+    </button>
+    <button class="tab-btn" data-tab="cycle" role="tab">
+      <span class="dot" style="background:var(--kelp)"></span> Cycling (Paved)
+    </button>
+    <button class="tab-btn" data-tab="offroad" role="tab">
+      <span class="dot" style="background:var(--foam)"></span> Off-Road ★
+    </button>
+  </div>
+
+  <div class="content">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="map-wrap">
+      <div class="map-canvas" id="mapCanvas">
+        <canvas id="mapDraw"></canvas>
+      </div>
+      <div class="map-legend" id="mapLegend">
+        <div class="legend-row"><div class="legend-dot" style="background:var(--coral)"></div> Evening Run</div>
+        <div class="legend-row"><div class="legend-dot" style="background:var(--gold)"></div> Boosted Ride</div>
+        <div class="legend-row"><div class="legend-dot" style="background:var(--kelp)"></div> Cycling</div>
+        <div class="legend-row"><div class="legend-dot" style="background:var(--foam)"></div> Off-Road</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SPOTS = {
+  run: [
+    {
+      id: 'r1',
+      name: '39th Ave S → Cherry Grove Beach Run',
+      lat: 33.797, lng: -78.723,
+      badge: '~4 mi out-back',
+      dist: '~4 mi',
+      surface: 'Hard sand / pavement',
+      note: 'Start right near your stay at 39th Ave access. Run north along the waterline to Cherry Grove at low tide — hard packed sand makes it ideal. Turn at Cherry Grove Oceanfront Park for a natural landmark. Best at golden hour.',
+      warning: null,
+      category: 'run'
+    },
+    {
+      id: 'r2',
+      name: 'Ocean Blvd Evening Stroll / Run',
+      lat: 33.810, lng: -78.718,
+      badge: 'Any distance',
+      dist: 'Flexible',
+      surface: 'Sidewalk / road shoulder',
+      note: 'The main strip north along N Ocean Blvd has sidewalk/shoulder the whole way up toward Cherry Grove. Flat, well-lit, lots of activity. Good for an easy evening shakeout or 3-5 mile tempo.',
+      warning: null,
+      category: 'run'
+    },
+    {
+      id: 'r3',
+      name: 'Heritage Shores Nature Preserve',
+      lat: 33.843, lng: -78.615,
+      badge: '~1 hr loop',
+      dist: '2–3 mi',
+      surface: 'Boardwalk / packed path',
+      note: 'Elevated boardwalk through coastal marsh. Rated 4.6 stars. No shade — go after 5pm when it cools off. Great for photography between intervals. About a 15-min drive north.',
+      warning: '⚠ No shade at all — midday is brutal. Evening only.',
+      category: 'run'
+    },
+    {
+      id: 'r4',
+      name: 'Ingram Dunes Nature Preserve',
+      lat: 33.816, lng: -78.688,
+      badge: 'Short loop',
+      dist: '~1–2 mi',
+      surface: 'Natural trail / dunes',
+      note: 'The last natural dune system in NMB — highest publicly accessible dunes on the Carolina coast. Short wooded loop just blocks from the beach. More of a cooldown walk than a hard effort, but unique terrain.',
+      warning: null,
+      category: 'run'
+    },
+    {
+      id: 'r5',
+      name: 'Vereen Memorial Gardens',
+      lat: 33.884, lng: -78.597,
+      badge: '3–5 mi trails',
+      dist: '3–5 mi',
+      surface: 'Mixed natural trails',
+      note: 'Rated 4.8 stars, 695 reviews. Color-coded trails along the Intracoastal Waterway. One of the best-kept secrets in the area. Bring the X-T5 — Intracoastal light at dusk is excellent. ~20 min drive north in Little River.',
+      warning: '⚠ Alligators reported on blue trail. Stick to marked paths. Bug spray required.',
+      category: 'run'
+    }
+  ],
+  boost: [
+    {
+      id: 'b1',
+      name: 'Ocean Blvd Cruise (Cherry Grove Strip)',
+      lat: 33.827, lng: -78.645,
+      badge: 'Flat / scenic',
+      dist: '~3 mi strip',
+      surface: 'Road / boardwalk area',
+      note: 'The Cherry Grove neighborhood around 2108 N Ocean Blvd is exactly the vibe for a boosted board — flat, beach town, restaurants, shops, golf carts everywhere. Way less hectic than the main Myrtle Beach strip.',
+      warning: null,
+      category: 'boost'
+    },
+    {
+      id: 'b2',
+      name: 'Main St to 39th Ave S Coastal Roll',
+      lat: 33.807, lng: -78.723,
+      badge: 'Home base loop',
+      dist: '~2–4 mi',
+      surface: 'Road / sidewalk',
+      note: 'An easy cruise south from your stay down toward the commercial stretch. Flat roads, light evening traffic, good street lighting. The boosted board is ideal here — no need to lock up a bike, and distances are short.',
+      warning: null,
+      category: 'boost'
+    },
+    {
+      id: 'b3',
+      name: 'Cherry Grove Fishing Pier Area',
+      lat: 33.828, lng: -78.632,
+      badge: 'Destination roll',
+      dist: '~5 mi from stay',
+      surface: 'Road / parking areas',
+      note: 'Ride up to the pier area at Cherry Grove, grab food, watch the sunset over the water. 4.5 stars, very popular. The stretch from the park to the pier along N Ocean Blvd is perfect boosted board territory.',
+      warning: null,
+      category: 'boost'
+    },
+    {
+      id: 'b4',
+      name: 'Barefoot Landing Area',
+      lat: 33.767, lng: -78.769,
+      badge: 'Shops & dining',
+      dist: '~8 mi south',
+      surface: 'Road / parking',
+      note: 'The outdoor shopping and dining district south of NMB. Flat and walkable with paved paths around the lake. Good evening destination if you want to end somewhere with food. A bit of a haul on the board but doable.',
+      warning: '⚠ Heavier traffic getting there — ride the shoulder carefully on Hwy 17.',
+      category: 'boost'
+    },
+    {
+      id: 'b5',
+      name: 'Russell Burgess Coastal Preserve',
+      lat: 33.834, lng: -78.633,
+      badge: 'Marsh views',
+      dist: '~5 mi from stay',
+      surface: 'Road + short boardwalk',
+      note: 'Ride up to this little coastal preserve for a quick leg stretch and marsh views at dusk. The surrounding neighborhood streets are quiet and flat — solid boosted board territory before or after.',
+      warning: null,
+      category: 'boost'
+    }
+  ],
+  cycle: [
+    {
+      id: 'c1',
+      name: 'N Ocean Blvd: 39th Ave → Cherry Grove (Full Run)',
+      lat: 33.812, lng: -78.706,
+      badge: '~10 mi RT',
+      dist: '~10 mi RT',
+      surface: 'Paved road / shoulder',
+      note: 'The backbone cycling route. Head north on N Ocean Blvd from your stay all the way to Cherry Grove Oceanfront Park. Flat, coastal, and almost entirely paved. Great for 28s. Light traffic in the evenings.',
+      warning: null,
+      category: 'cycle'
+    },
+    {
+      id: 'c2',
+      name: 'NMB Park & Sports Complex Loop',
+      lat: 33.843, lng: -78.709,
+      badge: 'Paved paths',
+      dist: '~12 mi from stay',
+      surface: 'Paved paths + roads',
+      note: 'Rated 4.7 stars (nearly 2,000 reviews). The complex has paved paths and flat access roads that make a solid loop. Good anchor for a longer ride from your stay going inland — a break from the ocean-side traffic.',
+      warning: null,
+      category: 'cycle'
+    },
+    {
+      id: 'c3',
+      name: 'NMB → Little River: Coastal Highway Ride',
+      lat: 33.855, lng: -78.650,
+      badge: '~18 mi RT',
+      dist: '~18 mi RT',
+      surface: 'Paved road',
+      note: 'Push north past Cherry Grove all the way up toward Little River. Sea 58 / Hwy 179 gets quieter as you leave the tourist zone. Flat, steady, and long enough to get a proper effort in on 28s.',
+      warning: null,
+      category: 'cycle'
+    },
+    {
+      id: 'c4',
+      name: 'Heritage Shores to Cherry Grove Preserve Loop',
+      lat: 33.843, lng: -78.615,
+      badge: '~14 mi loop',
+      dist: '~14 mi',
+      surface: 'Paved road',
+      note: 'Combine Heritage Shores with the Russell Burgess Coastal Preserve and loop back via N Ocean Blvd. Mostly quiet residential and coastal roads — a nice change of scenery from the strip.',
+      warning: null,
+      category: 'cycle'
+    },
+    {
+      id: 'c5',
+      name: 'Vereen Memorial Gardens Access Ride',
+      lat: 33.884, lng: -78.597,
+      badge: '~22 mi RT',
+      dist: '~22 mi RT',
+      surface: 'Paved road + gravel entry',
+      note: 'If you want a real ride, this is it. Push north from your stay all the way to Vereen on paved roads. About 11 miles each way on relatively quiet SC-179. The entry to the park itself is gravel — fine on 28s if you soft-pedal it.',
+      warning: '⚠ Gravel entry road at Vereen — take it easy on 28s. Otherwise fully paved.',
+      category: 'cycle'
+    }
+  ],
+  offroad: [
+    {
+      id: 'o1',
+      name: 'The Hulk — Horry County Bike & Run Park',
+      lat: 33.751, lng: -78.855,
+      badge: '7 mi • MTB',
+      dist: '7 mi of trails',
+      surface: 'Dirt, roots, berms, jumps',
+      note: 'Rated 4.7 stars, 534 reviews. Legit mountain bike trail system with berms, jumps, and flow lines. Borders the Intracoastal Waterway. People ride this on everything from hardtails to full-sus. Bigger tires would open up the technical sections significantly. About 25 min south of your stay.',
+      warning: '⚠ Some sections have runners going the opposite direction — stay heads up. E-bikes have been reported on trail (your ZX def not appropriate here).',
+      category: 'offroad'
+    },
+    {
+      id: 'o2',
+      name: 'Vereen Memorial Gardens — Blue Trail',
+      lat: 33.884, lng: -78.597,
+      badge: 'Multi-use dirt',
+      dist: '3–6 mi',
+      surface: 'Natural dirt / soft path',
+      note: 'Most of Vereen is bikeable with wider tires. The blue trail runs deeper into the marsh and is best with at least a 35c or gravel tire. Beautiful and very few people in the evenings. Good X-T5 opportunity at the water\'s edge.',
+      warning: '⚠ Alligators confirmed on blue trail. Keep moving and don\'t stop near the water. Trails not perfectly marked — save the GPS track before you go.',
+      category: 'offroad'
+    }
+  ]
+};
+
+const COLORS = {
+  run: '#E07B54',
+  boost: '#D4A847',
+  cycle: '#4A7C59',
+  offroad: '#A8C8DC'
+};
+
+// Simple canvas map renderer
+let activeTab = 'run';
+let activeSpot = null;
+
+// Map bounds (lat/lng to pixel)
+const MAP_BOUNDS = {
+  minLat: 33.70, maxLat: 33.93,
+  minLng: -78.90, maxLng: -78.55
+};
+
+function latLngToXY(lat, lng, W, H) {
+  const x = ((lng - MAP_BOUNDS.minLng) / (MAP_BOUNDS.maxLng - MAP_BOUNDS.minLng)) * W;
+  const y = H - ((lat - MAP_BOUNDS.minLat) / (MAP_BOUNDS.maxLat - MAP_BOUNDS.minLat)) * H;
+  return { x, y };
+}
+
+function drawMap() {
+  const canvas = document.getElementById('mapDraw');
+  const container = document.getElementById('mapCanvas');
+  const W = container.clientWidth;
+  const H = container.clientHeight;
+  canvas.width = W;
+  canvas.height = H;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+
+  // Ocean background
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#BDD9EA');
+  grad.addColorStop(1, '#D6ECF5');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Draw land area (simplified)
+  ctx.fillStyle = '#E8F0D8';
+  ctx.beginPath();
+  ctx.rect(W * 0.1, 0, W * 0.9, H);
+  ctx.fill();
+
+  // Coastline (approximate vertical line)
+  ctx.strokeStyle = '#A8C8DC';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([8, 4]);
+  ctx.beginPath();
+  const coastLng = -78.64;
+  const coastX = ((coastLng - MAP_BOUNDS.minLng) / (MAP_BOUNDS.maxLng - MAP_BOUNDS.minLng)) * W;
+  ctx.moveTo(coastX, 0);
+  ctx.lineTo(coastX, H);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Your stay marker
+  const stayPos = latLngToXY(33.807, -78.724, W, H);
+  ctx.fillStyle = '#1C2B3A';
+  ctx.beginPath();
+  ctx.arc(stayPos.x, stayPos.y, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(stayPos.x, stayPos.y, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1C2B3A';
+  ctx.font = '600 10px Space Grotesk, sans-serif';
+  ctx.fillText('Your Stay', stayPos.x + 10, stayPos.y + 4);
+
+  // Draw all spots (dimmed) then active category on top
+  const allSpots = Object.values(SPOTS).flat();
+  
+  allSpots.forEach(spot => {
+    const pos = latLngToXY(spot.lat, spot.lng, W, H);
+    const color = COLORS[spot.category];
+    const isActiveTab = spot.category === activeTab;
+    const isActiveSpot = activeSpot && spot.id === activeSpot.id;
+
+    ctx.globalAlpha = isActiveTab ? 1 : 0.2;
+    
+    const r = isActiveSpot ? 10 : 7;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isActiveSpot) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      
+      // Label
+      ctx.fillStyle = '#1C2B3A';
+      ctx.font = 'bold 11px Space Grotesk, sans-serif';
+      const shortName = spot.name.split('—')[0].split(':')[0].trim();
+      const label = shortName.length > 22 ? shortName.slice(0, 20) + '…' : shortName;
+      
+      const textX = pos.x + 13;
+      const textY = pos.y + 4;
+      const textW = ctx.measureText(label).width;
+      
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.fillRect(textX - 3, textY - 12, textW + 6, 16);
+      ctx.fillStyle = '#1C2B3A';
+      ctx.fillText(label, textX, textY);
+    }
+  });
+
+  ctx.globalAlpha = 1;
+
+  // Water label
+  ctx.fillStyle = 'rgba(30, 96, 133, 0.4)';
+  ctx.font = 'italic 600 13px Space Grotesk, sans-serif';
+  ctx.fillText('Atlantic Ocean', W * 0.02, H * 0.5);
+
+  // Compass
+  ctx.fillStyle = '#1C2B3A';
+  ctx.font = 'bold 11px Space Grotesk, sans-serif';
+  ctx.fillText('N ↑', W - 32, 24);
+}
+
+// Canvas click handling
+document.getElementById('mapDraw').addEventListener('click', function(e) {
+  const canvas = this;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const W = canvas.width, H = canvas.height;
+
+  const tabSpots = SPOTS[activeTab];
+  let hit = null;
+  let minDist = 20;
+
+  tabSpots.forEach(spot => {
+    const pos = latLngToXY(spot.lat, spot.lng, W, H);
+    const d = Math.sqrt((mx - pos.x) ** 2 + (my - pos.y) ** 2);
+    if (d < minDist) { minDist = d; hit = spot; }
+  });
+
+  if (hit) {
+    activeSpot = (activeSpot && activeSpot.id === hit.id) ? null : hit;
+    drawMap();
+    highlightCard(activeSpot);
+  }
+});
+
+function highlightCard(spot) {
+  document.querySelectorAll('.spot-card').forEach(c => c.classList.remove('active'));
+  if (spot) {
+    const card = document.querySelector(`[data-id="${spot.id}"]`);
+    if (card) {
+      card.classList.add('active');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+}
+
+function buildSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const spots = SPOTS[activeTab];
+  
+  const labels = {
+    run: 'Evening Run Spots',
+    boost: 'Boosted Board Routes',
+    cycle: 'Paved Cycling Routes',
+    offroad: 'Off-Road (Bigger Tires Recommended)'
+  };
+
+  sidebar.innerHTML = `<div class="section-label">${labels[activeTab]}</div>`;
+
+  spots.forEach(spot => {
+    const card = document.createElement('div');
+    card.className = `spot-card${activeSpot && activeSpot.id === spot.id ? ' active' : ''}`;
+    card.dataset.id = spot.id;
+    card.dataset.category = spot.category;
+
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-name">${spot.name}</div>
+        <div class="card-badge badge-${spot.category}">${spot.badge}</div>
+      </div>
+      <div class="card-meta">
+        <span>📍 ${spot.dist}</span>
+        <span>🚦 ${spot.surface}</span>
+      </div>
+      <div class="card-note">${spot.note}</div>
+      ${spot.warning ? `<div class="card-warning">${spot.warning}</div>` : ''}
+    `;
+
+    card.addEventListener('click', () => {
+      if (activeSpot && activeSpot.id === spot.id) {
+        activeSpot = null;
+      } else {
+        activeSpot = spot;
+      }
+      buildSidebar();
+      drawMap();
+    });
+
+    sidebar.appendChild(card);
+  });
+}
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab = btn.dataset.tab;
+    activeSpot = null;
+    buildSidebar();
+    drawMap();
+  });
+});
+
+// Init
+buildSidebar();
+
+// Wait for fonts and layout
+window.addEventListener('load', () => {
+  setTimeout(drawMap, 100);
+});
+
+window.addEventListener('resize', () => {
+  drawMap();
+});
+</script>
+</body>
+</html>
